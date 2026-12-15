@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #EEF2F7; color: #1A1A1A; font-size: 15px; }
+  header { background: #0B2E59; color: #fff; padding: 14px 16px; border-bottom: 4px solid #D71920; }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 4px 0 0; font-size: 13px; opacity: .9; }
+  main { max-width: 640px; margin: 0 auto; padding: 12px; }
+  .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { margin: 0 0 10px; font-size: 15px; color: #0B2E59; }
+  label { display: block; font-weight: bold; margin: 12px 0 6px; font-size: 14px; }
+  label .hi { font-weight: normal; color: #555; display: block; font-size: 13px; }
+  .req { color: #D71920; }
+  input[type=text], input[type=number], input[type=date], select, textarea {
+    width: 100%; padding: 10px; font-size: 15px; border: 1px solid #B8C2D0; border-radius: 6px; background: #fff; }
+  textarea { min-height: 80px; resize: vertical; }
+  .other { margin-top: 6px; display: none; }
+  .yn { display: flex; gap: 10px; }
+  .yn label { flex: 1; margin: 0; font-weight: normal; border: 1px solid #B8C2D0; border-radius: 6px; padding: 10px; text-align: center; cursor: pointer; }
+  .yn input { margin-right: 6px; }
+  .chips label { display: inline-block; font-weight: normal; margin: 4px 4px 0 0; border: 1px solid #B8C2D0; border-radius: 16px; padding: 6px 10px; font-size: 13px; }
+  .info { background: #F3F6FA; border-left: 4px solid #0B2E59; padding: 8px 10px; margin-top: 10px; font-size: 13px; display: none; }
+  button { width: 100%; padding: 14px; font-size: 16px; font-weight: bold; color: #fff; background: #D71920; border: 0; border-radius: 8px; cursor: pointer; }
+  button:disabled { background: #999; }
+  #msg { margin: 10px 0; padding: 12px; border-radius: 6px; display: none; }
+  #msg.ok { display: block; background: #E6F4EA; color: #1E6B34; }
+  #msg.err { display: block; background: #FDECEA; color: #A31515; }
+  #loading { text-align: center; padding: 30px; color: #0B2E59; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MSME Cluster Visit Report</h1>
+  <p>Central Bank of India &middot; MSME Department, Central Office<br>क्लस्टर डे विज़िट रिपोर्ट</p>
+</header>
+<main>
+<div id="loading">Loading branch list... / शाखा सूची लोड हो रही है...</div>
+<form id="f" style="display:none" autocomplete="off">
+  <div class="card">
+    <h2>Branch details / शाखा विवरण</h2>
+    <label>Date of visit <span class="req">*</span><span class="hi">विज़िट की तिथि</span></label>
+    <input type="date" id="vdate" required>
+
+    <label>Zone <span class="req">*</span><span class="hi">अंचल</span></label>
+    <select id="zone" required></select>
+    <input type="text" id="zoneOther" class="other" placeholder="Enter zone / अंचल लिखें">
+
+    <label>Region <span class="req">*</span><span class="hi">क्षेत्र</span></label>
+    <select id="region" required></select>
+    <input type="text" id="regionOther" class="other" placeholder="Enter region / क्षेत्र लिखें">
+
+    <label>Cluster branch <span class="req">*</span><span class="hi">क्लस्टर शाखा (कोड - नाम)</span></label>
+    <select id="branch" required></select>
+    <input type="text" id="branchOther" class="other" placeholder="Branch code and name / शाखा कोड और नाम">
+
+    <div class="info" id="mapinfo"></div>
+
+    <label>Cluster visited <span class="req">*</span><span class="hi">किस क्लस्टर की विज़िट की</span></label>
+    <select id="cluster" required></select>
+    <input type="text" id="clusterOther" class="other" placeholder="Enter cluster / क्लस्टर लिखें">
+  </div>
+
+  <div class="card">
+    <h2>Visited by / विज़िट करने वाले</h2>
+    <label>Name <span class="req">*</span><span class="hi">नाम</span></label>
+    <input type="text" id="vname" required maxlength="80">
+
+    <label>Designation <span class="req">*</span><span class="hi">पद</span></label>
+    <select id="desig" required>
+      <option value="">-- Select / चुनें --</option>
+      <option>Branch Manager</option>
+      <option>Second Man</option>
+      <option>Credit Officer</option>
+      <option>Marketing Officer</option>
+      <option>Regional Office Official</option>
+      <option value="__other">Other / अन्य</option>
+    </select>
+    <input type="text" id="desigOther" class="other" placeholder="Enter designation / पद लिखें">
+  </div>
+
+  <div class="card">
+    <h2>Visit details / विज़िट विवरण</h2>
+
+    <label>Q1. Was the visit made on the scheduled cluster day? <span class="req">*</span><span class="hi">क्या विज़िट निर्धारित क्लस्टर डे पर की गई?</span></label>
+    <div class="yn"><label><input type="radio" name="q1" value="Yes" required>Yes / हाँ</label><label><input type="radio" name="q1" value="No">No / नहीं</label></div>
+
+    <label>Q2. Number of MSME units visited <span class="req">*</span><span class="hi">कितनी MSME इकाइयों पर गए</span></label>
+    <input type="number" id="q2" min="0" step="1" inputmode="numeric" required>
+
+    <label>Q3. Met the industry / trade association? <span class="req">*</span><span class="hi">क्या उद्योग / व्यापार संघ से मिले?</span></label>
+    <div class="yn"><label><input type="radio" name="q3" value="Yes" required>Yes / हाँ</label><label><input type="radio" name="q3" value="No">No / नहीं</label></div>
+
+    <label>Q4. Met existing MSME borrowers? <span class="req">*</span><span class="hi">क्या मौजूदा MSME ग्राहकों से मिले?</span></label>
+    <div class="yn"><label><input type="radio" name="q4" value="Yes" required>Yes / हाँ</label><label><input type="radio" name="q4" value="No">No / नहीं</label></div>
+
+    <label>Q5. New leads generated (number) <span class="req">*</span><span class="hi">नई लीड (संख्या)</span></label>
+    <input type="number" id="q5" min="0" step="1" inputmode="numeric" required>
+
+    <label>Q6. Amount of new leads (Rs lakh) <span class="req">*</span><span class="hi">नई लीड की राशि (रु. लाख में)</span></label>
+    <input type="number" id="q6" min="0" step="0.01" inputmode="decimal" required>
+
+    <label>Q7. Schemes explained <span class="req">*</span><span class="hi">कौन-सी योजनाएँ बताईं (एक या अधिक चुनें)</span></label>
+    <div class="chips" id="q7"></div>
+    <input type="text" id="q7Other" class="other" placeholder="Other scheme / अन्य योजना">
+
+    <label>Q8. Applications / documents collected (number) <span class="req">*</span><span class="hi">कितने आवेदन / दस्तावेज़ लिए</span></label>
+    <input type="number" id="q8" min="0" step="1" inputmode="numeric" required>
+
+    <label>Q9. Sanctions / in-principle approvals given (number) <span class="req">*</span><span class="hi">कितने स्वीकृति / सैद्धांतिक स्वीकृति दी</span></label>
+    <input type="number" id="q9" min="0" step="1" inputmode="numeric" required>
+
+    <label>Q10. Brief outcome (optional)<span class="hi">संक्षिप्त परिणाम (वैकल्पिक)</span></label>
+    <textarea id="outcome" maxlength="1000"></textarea>
+  </div>
+
+  <div id="msg"></div>
+  <button type="submit" id="btn">Submit / जमा करें</button>
+</form>
+</main>
+<script>
+var MAP = [];
+var OTHER = '__other';
+var SCHEMES = ['Cent Engineering', 'Cent Textiles', 'Cent Electricals', 'Cent Leather', 'Cent Toys', 'Cent Ceramic',
+  'Cent Rice Mills', 'Cent Sanjeevani', 'Cent Warehouse Receipt', 'Cent Mudra (PMMY)', 'CGTMSE cover', 'Other / अन्य'];
+function $(id) { return document.getElementById(id); }
+function uniq(a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }).sort(); }
+function fill(sel, items, ph) {
+  sel.innerHTML = '';
+  var o = document.createElement('option'); o.value = ''; o.textContent = ph; sel.appendChild(o);
+  items.forEach(function (it) {
+    var op = document.createElement('option');
+    if (typeof it === 'string') { op.value = it; op.textContent = it; } else { op.value = it.v; op.textContent = it.t; }
+    sel.appendChild(op);
+  });
+  var ot = document.createElement('option'); ot.value = OTHER; ot.textContent = 'Other / अन्य'; sel.appendChild(ot);
+}
+function showOther(selId, inpId) {
+  var on = $(selId).value === OTHER;
+  $(inpId).style.display = on ? 'block' : 'none';
+  $(inpId).required = on;
+  if (!on) $(inpId).value = '';
+}
+function rowsFor() {
+  var z = $('zone').value, r = $('region').value;
+  return MAP.filter(function (m) { return m[0] === z && (r === '' || m[1] === r); });
+}
+function onZone() {
+  showOther('zone', 'zoneOther');
+  var z = $('zone').value;
+  var regions = z && z !== OTHER ? uniq(MAP.filter(function (m) { return m[0] === z; }).map(function (m) { return m[1]; })) : [];
+  fill($('region'), regions, '-- Select region / क्षेत्र चुनें --');
+  onRegion();
+}
+function onRegion() {
+  showOther('region', 'regionOther');
+  var z = $('zone').value, r = $('region').value;
+  var list = (z && z !== OTHER && r && r !== OTHER) ? MAP.filter(function (m) { return m[0] === z && m[1] === r; }) : [];
+  fill($('branch'), list.map(function (m) { return { v: m[2] + '|' + m[3], t: m[2] + ' - ' + m[3] }; }), '-- Select branch / शाखा चुनें --');
+  onBranch();
+}
+function current() {
+  var v = $('branch').value; if (!v || v === OTHER) return null;
+  var code = v.split('|')[0], name = v.split('|').slice(1).join('|');
+  var z = $('zone').value, r = $('region').value;
+  for (var i = 0; i < MAP.length; i++) { var m = MAP[i]; if (m[0] === z && m[1] === r && m[2] === code && m[3] === name) return m; }
+  return null;
+}
+function onBranch() {
+  showOther('branch', 'branchOther');
+  var m = current();
+  if (m) {
+    $('mapinfo').style.display = 'block';
+    $('mapinfo').innerHTML = '<b>Cluster:</b> ' + esc(m[4]) + '<br><b>Sub cluster:</b> ' + esc(m[5]) + '<br><b>Cluster day:</b> ' + esc(m[6]);
+    $('cluster').value = m[4];
+  } else {
+    $('mapinfo').style.display = 'none';
+  }
+  showOther('cluster', 'clusterOther');
+}
+function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function radio(name) { var x = document.querySelector('input[name="' + name + '"]:checked'); return x ? x.value : ''; }
+function init(rows) {
+  MAP = rows || [];
+  fill($('zone'), uniq(MAP.map(function (m) { return m[0]; })), '-- Select zone / अंचल चुनें --');
+  fill($('cluster'), uniq(MAP.map(function (m) { return m[4]; })), '-- Select cluster / क्लस्टर चुनें --');
+  onZone();
+  SCHEMES.forEach(function (s, i) {
+    var l = document.createElement('label');
+    l.innerHTML = '<input type="checkbox" value="' + esc(s) + '"> ' + esc(s);
+    $('q7').appendChild(l);
+    if (i === SCHEMES.length - 1) l.querySelector('input').addEventListener('change', function () {
+      $('q7Other').style.display = this.checked ? 'block' : 'none'; $('q7Other').required = this.checked;
+    });
+  });
+  var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  $('vdate').value = d.toISOString().slice(0, 10);
+  $('vdate').max = d.toISOString().slice(0, 10);
+  $('loading').style.display = 'none';
+  $('f').style.display = 'block';
+}
+$('zone').addEventListener('change', onZone);
+$('region').addEventListener('change', onRegion);
+$('branch').addEventListener('change', onBranch);
+$('cluster').addEventListener('change', function () { showOther('cluster', 'clusterOther'); });
+$('desig').addEventListener('change', function () { showOther('desig', 'desigOther'); });
+
+$('f').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var schemes = Array.prototype.map.call(document.querySelectorAll('#q7 input:checked'), function (x) { return x.value; });
+  var msg = $('msg'); msg.className = '';
+  if (!schemes.length) { msg.className = 'err'; msg.textContent = 'Please select at least one scheme in Q7. / Q7 में कम से कम एक योजना चुनें।'; return; }
+  var oth = schemes.indexOf('Other / अन्य');
+  if (oth >= 0) schemes[oth] = 'Other: ' + $('q7Other').value.trim();
+  var m = current();
+  var bv = $('branch').value;
+  var f = {
+    vdate: $('vdate').value,
+    zone: $('zone').value === OTHER ? 'Other' : $('zone').value,
+    zoneOther: $('zoneOther').value.trim(),
+    region: $('region').value === OTHER ? 'Other' : $('region').value,
+    regionOther: $('regionOther').value.trim(),
+    branchCode: m ? m[2] : '',
+    branch: m ? m[3] : (bv === OTHER ? 'Other' : ''),
+    branchOther: $('branchOther').value.trim(),
+    mappedCluster: m ? m[4] : '',
+    subCluster: m ? m[5] : '',
+    cluster: $('cluster').value === OTHER ? 'Other: ' + $('clusterOther').value.trim() : $('cluster').value,
+    vname: $('vname').value.trim(),
+    desig: $('desig').value === OTHER ? 'Other: ' + $('desigOther').value.trim() : $('desig').value,
+    q1: radio('q1'), q2: $('q2').value, q3: radio('q3'), q4: radio('q4'),
+    q5: $('q5').value, q6: $('q6').value, q7: schemes.join(', '),
+    q8: $('q8').value, q9: $('q9').value, outcome: $('outcome').value.trim()
+  };
+  $('btn').disabled = true; $('btn').textContent = 'Submitting... / जमा हो रहा है...';
+  google.script.run
+    .withSuccessHandler(function () {
+      msg.className = 'ok';
+      msg.textContent = 'Thank you. Your visit report has been submitted. / धन्यवाद, आपकी रिपोर्ट जमा हो गई है।';
+      $('f').reset(); $('q7').innerHTML = ''; $('q7Other').style.display = 'none'; $('q7Other').required = false; init(MAP); showOther('desig', 'desigOther');
+      $('btn').disabled = false; $('btn').textContent = 'Submit / जमा करें';
+      window.scrollTo(0, document.body.scrollHeight);
+    })
+    .withFailureHandler(function (err) {
+      msg.className = 'err';
+      msg.textContent = 'Could not submit, please try again. / जमा नहीं हुआ, फिर से कोशिश करें। (' + (err && err.message ? err.message : err) + ')';
+      $('btn').disabled = false; $('btn').textContent = 'Submit / जमा करें';
+    })
+    .submitVisit(f);
+});
+
+google.script.run
+  .withSuccessHandler(init)
+  .withFailureHandler(function (err) { $('loading').textContent = 'Could not load branch list: ' + (err && err.message ? err.message : err); })
+  .getMapping();
+</script>
+</body>
+</html>
